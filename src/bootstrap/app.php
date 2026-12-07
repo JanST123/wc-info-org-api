@@ -18,7 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*');
+        $middleware->trustProxies(at: [
+            '10.42.0.0/16',
+            '10.43.0.0/16',
+            '127.0.0.1',
+            '::1',
+        ]);
         $middleware->replace(HandleCors::class, CorsMiddleware::class);
         $middleware->append(ValidateJsonBodyMiddleware::class);
         $middleware->append(RequestLogMiddleware::class);
