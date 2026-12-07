@@ -54,8 +54,8 @@ RUN mkdir -p \
         storage/framework/views \
         storage/logs \
         bootstrap/cache \
-    && composer dump-autoload --optimize --no-dev --no-interaction \
-    && php artisan package:discover --ansi \
+    && GOOGLE_API_KEY=build-placeholder composer dump-autoload --optimize --no-dev --no-interaction \
+    && GOOGLE_API_KEY=build-placeholder php artisan package:discover --ansi \
     && rm -f /usr/bin/composer \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R ug+rwX /var/www/html/storage /var/www/html/bootstrap/cache
