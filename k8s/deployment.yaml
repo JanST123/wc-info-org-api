@@ -45,7 +45,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: ghcr.io/janst123/wc-info-org-api:sha-PLACEHOLDER
+          image: ghcr.io/janst123/wc-info-org-api:sha-8412157
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
