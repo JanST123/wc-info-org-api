@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wc-info-org-api
+  namespace: wc-info-org
+  labels:
+    app.kubernetes.io/name: wc-info-org-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: wc-info-org
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: api.wc-info.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: wc-info-org-api
+                port:
+                  number: 80
