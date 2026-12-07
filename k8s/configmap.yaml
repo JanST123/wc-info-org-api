@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wc-info-org-api-config
+  namespace: wc-info-org
+  labels:
+    app.kubernetes.io/name: wc-info-org-api
+    app.kubernetes.io/part-of: wc-info-org
+data:
+  APP_NAME: "WC-Info API"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_TIMEZONE: "Europe/Berlin"
+  APP_URL: "https://api.wc-info.org"
+  APP_LOCALE: "en"
+  APP_FALLBACK_LOCALE: "en"
+  APP_FAKER_LOCALE: "en_US"
+  APP_MAINTENANCE_DRIVER: "file"
+
+  LOG_CHANNEL: "stderr"
+  LOG_DEPRECATIONS_CHANNEL: "null"
+  LOG_LEVEL: "info"
+
+  DB_CONNECTION: "mysql"
+  SESSION_DRIVER: "cookie"
+  SESSION_SECURE_COOKIE: "true"
+  QUEUE_CONNECTION: "sync"
+  CACHE_STORE: "file"
+
+  CORS_ALLOWED_ORIGINS: "https://wc-info.org,http://localhost:4200"
+
+  SMTP_HOST: "mxe92c.netcup.net"
+  SMTP_PORT: "465"
+  SMTP_USER: "hi@wc-info.org"
+  SMTP_ENCRYPTION: "ssl"
+  SENDER_MAIL: "hi@wc-info.org"
+  ADMIN_NOTIFICATION_EMAIL: "hi@wc-info.org"
+
+  S3_ENDPOINT: "https://gos3.io"
+  S3_BUCKET: "wcinfo"
+  S3_PUBLIC_URL: "https://wcinfo.eu-central-1.gos3.io/"
+  S3_REGION: "eu"
+
+  GEMINI_MODEL: "gemini-3.6-flash"
+  SENTRY_TRACES_SAMPLE_RATE: "0.0"
+
+  API_VERSION: "2.0.0"
+
+  DISCOVER_PLACES_LIMIT: "500"
+  DISCOVER_PLACES_CACHE_DAYS: "30"
+  DISCOVER_PLACES_RADIUS: "2000"
+  NEARBY_MAX_LIMIT: "100"
+  LAST_INCLUDED_THROTTLE_DAYS: "30"
