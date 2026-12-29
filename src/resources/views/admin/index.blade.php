@@ -102,7 +102,7 @@
                         <th style="width: 100px; text-align: center;">Public Acc.</th>
                         <th style="width: 95px; text-align: center;">Qualified</th>
                         <th style="min-width: 250px;">Assign Google Place (~40m)</th>
-                        <th style="width: 220px; text-align: right;">Action</th>
+                        <th style="width: 130px; text-align: right;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="flagged-toilets-tbody">
@@ -352,15 +352,15 @@
                                 </select>
                                 <div id="status-msg-{{ $toilet->id }}" style="font-size: 0.6875rem; color: var(--gray-500); margin-top: 0.125rem; display: none;"></div>
                             </td>
-                            <td style="text-align: right;">
-                                <div style="display: flex; gap: 0.35rem; align-items: center; justify-content: flex-end; flex-wrap: wrap;">
+                            <td style="text-align: right; vertical-align: middle;">
+                                <div style="display: flex; flex-direction: column; gap: 0.3rem; align-items: stretch;">
                                     <button
                                         type="button"
                                         class="btn btn-sm"
                                         id="ai-btn-{{ $toilet->id }}"
                                         onclick="requestAiPlaceSuggestion(this, {{ $toilet->id }})"
                                         title="Find and suggest matching Google Place via Gemini AI"
-                                        style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #ffffff; border: none; font-weight: 600; white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm);"
+                                        style="width: 100%; justify-content: center; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #ffffff; border: none; font-weight: 600; white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm);"
                                     >
                                         🤖 AI Match
                                     </button>
@@ -370,12 +370,27 @@
                                         id="unflag-btn-{{ $toilet->id }}"
                                         onclick="unflagToilet(this, {{ $toilet->id }})"
                                         title="Remove flag and take out of review list"
-                                        style="white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem;"
+                                        style="width: 100%; justify-content: center; white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem;"
                                     >
                                         ✓ Unflag
                                     </button>
-                                    <a href="{{ route('admin.toilets.show', $toilet->id) }}" class="btn btn-secondary btn-sm" title="Edit details" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">
+                                    <a
+                                        href="{{ route('admin.toilets.show', $toilet->id) }}"
+                                        class="btn btn-secondary btn-sm"
+                                        title="Edit details"
+                                        style="width: 100%; justify-content: center; white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem;"
+                                    >
                                         Edit
+                                    </a>
+                                    <a
+                                        href="https://wc-info.org/Toilets/Place---{{ $toilet->place_id ?: 'NEARBY' }}/Toilette---{{ $toilet->id }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="btn btn-secondary btn-sm"
+                                        title="Open toilet on wc-info.org"
+                                        style="width: 100%; justify-content: center; white-space: nowrap; font-size: 0.75rem; padding: 0.25rem 0.5rem;"
+                                    >
+                                        🌐 wc-info.org ↗
                                     </a>
                                 </div>
                             </td>
