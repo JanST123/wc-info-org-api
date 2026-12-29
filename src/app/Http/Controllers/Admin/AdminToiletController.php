@@ -974,6 +974,53 @@ class AdminToiletController extends Controller
     }
 
     /**
+     * Quickly update is_qualified flag from table checkbox.
+     */
+    public function updateQualified(int $id, Request $request): JsonResponse|RedirectResponse
+    {
+        $toilet = Toilet::findOrFail($id);
+        $request->validate([
+            'is_qualified' => ['required', 'boolean'],
+        ]);
+
+        $newValue = $request->boolean('is_qualified');
+        $oldValue = (bool) $toilet->is_qualified;
+
+        if ($oldValue !== $newValue) {
+            $diff = [
+                'is_qualified' => [
+                    'old' => $oldValue,
+                    'new' => $newValue,
+                ],
+            ];
+
+            $toilet->update([
+                'is_qualified' => $newValue ? 1 : 0,
+                'email_sent' => 2,
+                'last_diff' => json_encode($diff),
+            ]);
+
+            $this->revisionService->recordRevision(
+                $toilet,
+                'admin_qualified_change',
+                $diff,
+                'Qualified status '.($newValue ? 'enabled' : 'disabled').' in admin'
+            );
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'toilet_id' => $toilet->id,
+                'is_qualified' => $newValue,
+                'message' => 'Qualified status set to '.($newValue ? 'Yes' : 'No').'.',
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Toilet #{$toilet->id} qualified status updated.");
+    }
+
+    /**
      * Update toilet coordinates directly from the admin satellite map.
      */
     public function updateCoordinates(int $id, Request $request): JsonResponse|RedirectResponse

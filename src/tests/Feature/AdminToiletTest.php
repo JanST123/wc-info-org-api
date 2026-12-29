@@ -1058,6 +1058,49 @@ class AdminToiletTest extends TestCase
         $this->assertFalse($toilet->isFlagSet('public_accessible'));
     }
 
+    public function test_update_qualified_endpoint(): void
+    {
+        $toilet = Toilet::create([
+            'name' => 'Toilet for Qualified Toggle',
+            'status' => 'active',
+            'flagged' => 1,
+            'is_qualified' => 0,
+        ]);
+        $this->createdToiletIds[] = $toilet->id;
+
+        // 1. Set to true
+        $resTrue = $this->withSession(['admin_logged_in' => true])
+            ->postJson("/admin/toilets/{$toilet->id}/qualified", [
+                'is_qualified' => true,
+            ]);
+
+        $resTrue->assertStatus(200);
+        $resTrue->assertJson([
+            'success' => true,
+            'toilet_id' => $toilet->id,
+            'is_qualified' => true,
+        ]);
+
+        $toilet->refresh();
+        $this->assertTrue((bool) $toilet->is_qualified);
+
+        // 2. Set to false
+        $resFalse = $this->withSession(['admin_logged_in' => true])
+            ->postJson("/admin/toilets/{$toilet->id}/qualified", [
+                'is_qualified' => false,
+            ]);
+
+        $resFalse->assertStatus(200);
+        $resFalse->assertJson([
+            'success' => true,
+            'toilet_id' => $toilet->id,
+            'is_qualified' => false,
+        ]);
+
+        $toilet->refresh();
+        $this->assertFalse((bool) $toilet->is_qualified);
+    }
+
     public function test_inline_update_name_endpoint(): void
     {
         $toilet = Toilet::create([

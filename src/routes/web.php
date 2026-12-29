@@ -70,6 +70,7 @@ Route::middleware('admin.auth')->prefix('admin')->name('admin.')->group(function
     Route::post('toilets/{id}/status', [AdminToiletController::class, 'updateStatus'])->name('toilets.status');
     Route::post('toilets/{id}/name', [AdminToiletController::class, 'updateName'])->name('toilets.name');
     Route::post('toilets/{id}/public-accessible', [AdminToiletController::class, 'updatePublicAccessible'])->name('toilets.public-accessible');
+    Route::post('toilets/{id}/qualified', [AdminToiletController::class, 'updateQualified'])->name('toilets.qualified');
     Route::get('toilets/{id}/ai-suggest-place', [AdminToiletController::class, 'aiSuggestPlace'])->name('toilets.ai-suggest-place');
     Route::post('toilets/{id}/ai-accept-place', [AdminToiletController::class, 'aiAcceptPlace'])->name('toilets.ai-accept-place');
     Route::post('toilets/{id}/unflag', [AdminToiletController::class, 'unflag'])->name('toilets.unflag');

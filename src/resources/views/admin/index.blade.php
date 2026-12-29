@@ -100,6 +100,7 @@
                         <th style="width: 180px;">Address</th>
                         <th style="min-width: 220px; max-width: 320px;">Last Revision Diff</th>
                         <th style="width: 100px; text-align: center;">Public Acc.</th>
+                        <th style="width: 95px; text-align: center;">Qualified</th>
                         <th style="min-width: 250px;">Assign Google Place (~40m)</th>
                         <th style="width: 220px; text-align: right;">Action</th>
                     </tr>
@@ -316,6 +317,21 @@
                                     </span>
                                 </label>
                             </td>
+                            <td style="text-align: center; vertical-align: middle;">
+                                <label style="cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; user-select: none;" title="Toggle is_qualified flag">
+                                    <input
+                                        type="checkbox"
+                                        id="qualified-checkbox-{{ $toilet->id }}"
+                                        data-toilet-id="{{ $toilet->id }}"
+                                        {{ $toilet->is_qualified ? 'checked' : '' }}
+                                        onchange="updateToiletQualified(this, {{ $toilet->id }})"
+                                        style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--primary);"
+                                    >
+                                    <span id="qualified-label-{{ $toilet->id }}" style="font-size: 0.75rem; font-weight: 600; color: {{ $toilet->is_qualified ? '#166534' : '#64748b' }};">
+                                        {{ $toilet->is_qualified ? 'Yes' : 'No' }}
+                                    </span>
+                                </label>
+                            </td>
                             <td>
                                 <select
                                     class="form-control places-dropdown"
@@ -366,7 +382,7 @@
                         </tr>
                     @empty
                         <tr id="flagged-empty-row">
-                            <td colspan="10" style="text-align: center; padding: 2.5rem 1rem; color: var(--gray-500);">
+                            <td colspan="11" style="text-align: center; padding: 2.5rem 1rem; color: var(--gray-500);">
                                 <div style="font-size: 1.75rem; margin-bottom: 0.25rem;">🎉</div>
                                 <div style="font-weight: 600; font-size: 0.9375rem; color: var(--gray-700);">No toilets currently flagged for review</div>
                                 <div style="font-size: 0.8125rem; color: var(--gray-400); margin-top: 0.25rem;">Flag toilets in the edit view or when importing data to review and correct Google Places here.</div>
@@ -1574,6 +1590,61 @@
             alert('Failed to update public accessibility. Please try again.');
             if (statusMsg) {
                 statusMsg.textContent = '❌ Failed to change public accessibility.';
+                statusMsg.style.color = 'var(--danger)';
+            }
+        } finally {
+            checkboxElem.disabled = false;
+        }
+    }
+
+    async function updateToiletQualified(checkboxElem, toiletId) {
+        const isChecked = checkboxElem.checked;
+        checkboxElem.disabled = true;
+
+        const labelElem = document.getElementById(`qualified-label-${toiletId}`);
+        const statusMsg = document.getElementById(`status-msg-${toiletId}`);
+        if (statusMsg) {
+            statusMsg.style.display = 'block';
+            statusMsg.textContent = '💾 Saving qualified status...';
+            statusMsg.style.color = 'var(--primary)';
+        }
+
+        try {
+            const response = await fetch(`/admin/toilets/${toiletId}/qualified`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken()
+                },
+                body: JSON.stringify({ is_qualified: isChecked })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error ${response.status}`);
+            }
+
+            const data = await response.json();
+            if (labelElem) {
+                labelElem.textContent = data.is_qualified ? 'Yes' : 'No';
+                labelElem.style.color = data.is_qualified ? '#166534' : '#64748b';
+            }
+
+            if (statusMsg) {
+                statusMsg.textContent = `✓ Qualified: ${data.is_qualified ? 'Yes' : 'No'}!`;
+                statusMsg.style.color = 'var(--success)';
+                setTimeout(() => { statusMsg.style.display = 'none'; }, 2000);
+            }
+        } catch (err) {
+            console.error('Error updating qualified status:', err);
+            checkboxElem.checked = !isChecked;
+            if (labelElem) {
+                labelElem.textContent = !isChecked ? 'Yes' : 'No';
+                labelElem.style.color = !isChecked ? '#166534' : '#64748b';
+            }
+            alert('Failed to update qualified status. Please try again.');
+            if (statusMsg) {
+                statusMsg.textContent = '❌ Failed to change qualified status.';
                 statusMsg.style.color = 'var(--danger)';
             }
         } finally {
