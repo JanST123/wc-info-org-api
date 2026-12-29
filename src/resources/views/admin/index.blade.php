@@ -393,16 +393,23 @@
             </table>
         </div>
 
-        @if ($flaggedToilets->hasPages())
-            <div class="pagination-container">
-                <div>
+        <div
+            id="flagged-pagination-container"
+            class="pagination-container"
+            data-current-page="{{ $flaggedToilets->currentPage() }}"
+            data-per-page="{{ $flaggedToilets->perPage() }}"
+            data-total="{{ $flaggedToilets->total() }}"
+            style="{{ $flaggedToilets->hasPages() ? '' : 'display: none;' }}"
+        >
+            <div id="flagged-pagination-summary">
+                @if ($flaggedToilets->total() > 0)
                     Showing <strong>{{ $flaggedToilets->firstItem() }}</strong> to <strong>{{ $flaggedToilets->lastItem() }}</strong> of <strong>{{ $flaggedToilets->total() }}</strong> flagged toilets
-                </div>
-                <div>
-                    {{ $flaggedToilets->appends(request()->except('flagged_page'))->links() }}
-                </div>
+                @endif
             </div>
-        @endif
+            <div id="flagged-pagination-links">
+                {{ $flaggedToilets->appends(request()->except('flagged_page'))->links() }}
+            </div>
+        </div>
     </div>
 
     <!-- Section 2: Toilets Added in the Last 24 Hours -->
@@ -1926,6 +1933,13 @@
                 emptyRow.remove();
             }
 
+            // If row is no longer in the DOM (e.g. after page auto-refresh), refresh section
+            if (!row || !document.body.contains(row)) {
+                await refreshFlaggedSection();
+            } else {
+                updateFlaggedPaginationSummary();
+            }
+
             if (toastText) {
                 const displayName = name ? `"${name}" (#${id})` : `#${id}`;
                 toastText.textContent = `✓ Toilet ${displayName} restored!`;
@@ -1944,6 +1958,97 @@
             console.error('Error undoing unflag:', err);
             alert('Failed to undo unflagging. Please try again.');
             dismissUndoToast();
+        }
+    }
+
+    function updateFlaggedPaginationSummary() {
+        const container = document.getElementById('flagged-pagination-container');
+        const summary = document.getElementById('flagged-pagination-summary');
+        const badge = document.getElementById('flagged-count-badge');
+        const tbody = document.getElementById('flagged-toilets-tbody');
+        if (!container || !summary || !tbody) return;
+
+        const total = badge ? parseInt(badge.textContent, 10) : parseInt(container.dataset.total || '0', 10);
+        const currentPage = parseInt(container.dataset.currentPage || '1', 10);
+        const perPage = parseInt(container.dataset.perPage || '15', 10);
+        const visibleCount = Array.from(tbody.querySelectorAll('tr[id^="flagged-row-"]'))
+            .filter(r => r.style.display !== 'none').length;
+
+        container.dataset.total = isNaN(total) ? '0' : String(total);
+
+        if (isNaN(total) || total <= 0 || visibleCount === 0) {
+            summary.innerHTML = '';
+            if (total <= 0) {
+                container.style.display = 'none';
+            }
+            return;
+        }
+
+        const firstItem = ((currentPage - 1) * perPage) + 1;
+        const lastItem = Math.min(firstItem + visibleCount - 1, total);
+        summary.innerHTML = `Showing <strong>${firstItem}</strong> to <strong>${lastItem}</strong> of <strong>${total}</strong> flagged toilets`;
+    }
+
+    async function refreshFlaggedSection() {
+        const container = document.getElementById('flagged-pagination-container');
+        const badge = document.getElementById('flagged-count-badge');
+        const tbody = document.getElementById('flagged-toilets-tbody');
+        if (!tbody) return;
+
+        const url = new URL(window.location.href);
+        const currentPage = parseInt(container?.dataset.currentPage || url.searchParams.get('flagged_page') || '1', 10);
+        const perPage = parseInt(container?.dataset.perPage || '15', 10);
+        const remainingTotal = badge ? parseInt(badge.textContent, 10) : 0;
+        const maxPage = Math.max(1, Math.ceil(Math.max(0, remainingTotal) / perPage));
+        const targetPage = Math.min(currentPage, maxPage);
+
+        if (targetPage <= 1) {
+            url.searchParams.delete('flagged_page');
+        } else {
+            url.searchParams.set('flagged_page', String(targetPage));
+        }
+
+        tbody.innerHTML = `
+            <tr id="flagged-loading-row">
+                <td colspan="11" style="text-align: center; padding: 2rem 1rem; color: var(--gray-500);">
+                    ⏳ Loading next flagged toilets...
+                </td>
+            </tr>
+        `;
+
+        try {
+            const resp = await fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!resp.ok) {
+                throw new Error(`HTTP error ${resp.status}`);
+            }
+
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            const newTbody = doc.getElementById('flagged-toilets-tbody');
+            const newPagination = doc.getElementById('flagged-pagination-container');
+            const newBadge = doc.getElementById('flagged-count-badge');
+
+            if (newTbody) {
+                tbody.innerHTML = newTbody.innerHTML;
+            }
+            if (newPagination && container) {
+                container.dataset.currentPage = newPagination.dataset.currentPage || '1';
+                container.dataset.perPage = newPagination.dataset.perPage || '15';
+                container.dataset.total = newPagination.dataset.total || '0';
+                container.style.display = newPagination.style.display;
+                container.innerHTML = newPagination.innerHTML;
+            }
+            if (newBadge && badge) {
+                badge.textContent = newBadge.textContent;
+            }
+
+            window.history.replaceState({}, '', url.toString());
+        } catch (err) {
+            console.error('Error refreshing flagged toilets section:', err);
+            window.location.href = url.toString();
         }
     }
 
@@ -1972,39 +2077,48 @@
             if (row) {
                 row.style.transition = 'all 0.25s ease';
                 row.style.opacity = '0';
-                setTimeout(() => {
+                setTimeout(async () => {
                     row.style.display = 'none';
                     row.style.opacity = '1';
 
                     // Update badge count
+                    let remainingCount = 0;
                     const badge = document.getElementById('flagged-count-badge');
                     if (badge) {
                         const count = parseInt(badge.textContent, 10);
                         if (!isNaN(count) && count > 0) {
-                            badge.textContent = (count - 1).toString();
+                            remainingCount = count - 1;
+                            badge.textContent = remainingCount.toString();
                         }
                     }
 
-                    // If no visible rows left, show empty row
+                    // Trigger bottom Undo Toast before potential section refresh
+                    showUndoToast(toiletId, toiletName, row, btnElem);
+
+                    // Update pagination summary or reload next batch if page is now empty
                     const tbody = document.getElementById('flagged-toilets-tbody');
                     if (tbody) {
                         const visibleRows = Array.from(tbody.querySelectorAll('tr[id^="flagged-row-"]')).filter(r => r.style.display !== 'none');
-                        if (visibleRows.length === 0 && !document.getElementById('flagged-empty-row')) {
-                            const emptyTr = document.createElement('tr');
-                            emptyTr.id = 'flagged-empty-row';
-                            emptyTr.innerHTML = `
-                                <td colspan="9" style="text-align: center; padding: 2.5rem 1rem; color: var(--gray-500);">
-                                    <div style="font-size: 1.75rem; margin-bottom: 0.25rem;">🎉</div>
-                                    <div style="font-weight: 600; font-size: 0.9375rem; color: var(--gray-700);">No toilets currently flagged for review</div>
-                                    <div style="font-size: 0.8125rem; color: var(--gray-400); margin-top: 0.25rem;">Flag toilets in the edit view or when importing data to review and correct Google Places here.</div>
-                                </td>
-                            `;
-                            tbody.appendChild(emptyTr);
+                        if (visibleRows.length === 0) {
+                            if (remainingCount > 0) {
+                                await refreshFlaggedSection();
+                            } else if (!document.getElementById('flagged-empty-row')) {
+                                const emptyTr = document.createElement('tr');
+                                emptyTr.id = 'flagged-empty-row';
+                                emptyTr.innerHTML = `
+                                    <td colspan="11" style="text-align: center; padding: 2.5rem 1rem; color: var(--gray-500);">
+                                        <div style="font-size: 1.75rem; margin-bottom: 0.25rem;">🎉</div>
+                                        <div style="font-weight: 600; font-size: 0.9375rem; color: var(--gray-700);">No toilets currently flagged for review</div>
+                                        <div style="font-size: 0.8125rem; color: var(--gray-400); margin-top: 0.25rem;">Flag toilets in the edit view or when importing data to review and correct Google Places here.</div>
+                                    </td>
+                                `;
+                                tbody.appendChild(emptyTr);
+                                updateFlaggedPaginationSummary();
+                            }
+                        } else {
+                            updateFlaggedPaginationSummary();
                         }
                     }
-
-                    // Trigger bottom Undo Toast
-                    showUndoToast(toiletId, toiletName, row, btnElem);
                 }, 250);
             }
         } catch (err) {
