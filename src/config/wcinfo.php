@@ -79,6 +79,9 @@ return [
     // Minimum days before a toilet's last_included timestamp can be updated again
     'last_included_throttle_days' => (int) env('LAST_INCLUDED_THROTTLE_DAYS', 30),
 
+    // Cache duration in seconds for the public /stats endpoint
+    'stats_cache_ttl' => (int) env('STATS_CACHE_TTL', 300),
+
     'public_accessible_types' => [
         // Transit & Transport
         'train_station',
