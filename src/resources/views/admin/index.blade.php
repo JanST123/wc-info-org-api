@@ -394,7 +394,7 @@
         <div class="card-header">
             <div class="card-title">
                 <span>⏱ Toilets Added in the Last 24 Hours</span>
-                <span class="badge badge-active" style="font-size: 0.8125rem;">{{ $recentToilets->count() }}</span>
+                <span class="badge badge-active" style="font-size: 0.8125rem;">{{ number_format($recentToilets->total()) }}</span>
             </div>
             <div style="font-size: 0.8125rem; color: var(--gray-500);">
                 Click any toilet to view details and edit
@@ -595,6 +595,17 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($recentToilets->hasPages())
+            <div class="pagination-container">
+                <div>
+                    Showing <strong>{{ $recentToilets->firstItem() }}</strong> to <strong>{{ $recentToilets->lastItem() }}</strong> of <strong>{{ $recentToilets->total() }}</strong> recent toilets
+                </div>
+                <div>
+                    {{ $recentToilets->appends(request()->except('recent_page'))->links() }}
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- AI Suggestion Confirmation Modal -->

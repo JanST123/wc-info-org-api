@@ -50,21 +50,29 @@ class AdminToiletController extends Controller
             })
             ->with(['properties', 'photos', 'place'])
             ->orderByDesc('id')
-            ->get();
+            ->paginate(25, ['*'], 'recent_page');
 
         $flaggedToilets = Toilet::where('flagged', 1)
             ->with(['properties', 'place', 'latestRevision'])
             ->orderByDesc('id')
             ->paginate(15, ['*'], 'flagged_page');
 
+        $counts = DB::table('toilets')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0) as active")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'hidden' THEN 1 ELSE 0 END), 0) as hidden")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'deleted' THEN 1 ELSE 0 END), 0) as deleted")
+            ->selectRaw('COALESCE(SUM(CASE WHEN is_qualified = 1 THEN 1 ELSE 0 END), 0) as qualified')
+            ->first();
+
         $stats = [
-            'total' => Toilet::count(),
-            'active' => Toilet::where('status', 'active')->count(),
-            'hidden' => Toilet::where('status', 'hidden')->count(),
-            'deleted' => Toilet::where('status', 'deleted')->count(),
-            'qualified' => Toilet::where('is_qualified', 1)->count(),
-            'flagged_count' => Toilet::where('flagged', 1)->count(),
-            'recent_count' => $recentToilets->count(),
+            'total' => (int) ($counts->total ?? 0),
+            'active' => (int) ($counts->active ?? 0),
+            'hidden' => (int) ($counts->hidden ?? 0),
+            'deleted' => (int) ($counts->deleted ?? 0),
+            'qualified' => (int) ($counts->qualified ?? 0),
+            'flagged_count' => $flaggedToilets->total(),
+            'recent_count' => $recentToilets->total(),
             'current_month_cost' => $this->costService->getCurrentMonthCost(),
             'monthly_budget' => $this->costService->getMonthlyBudget(),
             'is_budget_exceeded' => ! $this->costService->hasBudget(),
