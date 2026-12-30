@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminToiletController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\PlaceController;
 use App\Http\Controllers\Api\SitemapController;
+use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\ToiletController;
 use App\Http\Controllers\Api\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,7 @@ Route::get('sitemap.xml', [SitemapController::class, 'output']);
 Route::get('sitemap.xml.gz', [SitemapController::class, 'outputGz']);
 Route::get('sitemap.gz', [SitemapController::class, 'outputGz']);
 Route::get('health', [HealthController::class, 'health']);
+Route::get('stats', [StatsController::class, 'stats']);
 Route::view('docs/api/swagger', 'docs.swagger');
 
 // Admin Authentication routes
